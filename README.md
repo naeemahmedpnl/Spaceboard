@@ -7,6 +7,12 @@ A macOS app that finds the disk space your developer tools left behind (old Xcod
 - Cleaning moves files to the Trash, and History can put them back.
 - Tools: Space Map (treemap), Duplicates, Browser Profiles, menu bar extra.
 
+## Promo reel
+
+<a href="https://github.com/naeemahmedpnl/Spaceboard/releases/tag/promo-reel-v1"><img src="docs/reel-preview.gif" width="300" alt="Spaceboard promo reel: the Space Map board clears up and turns into the Spaceboard logo"></a>
+
+A silent preview. Click it for the full 20 s video, with sound: [spaceboard-reel-sound.mp4](https://github.com/naeemahmedpnl/Spaceboard/releases/download/promo-reel-v1/spaceboard-reel-sound.mp4) (or the [silent version](https://github.com/naeemahmedpnl/Spaceboard/releases/download/promo-reel-v1/spaceboard-reel.mp4)).
+
 ## Build
 
 Requires macOS 14+ and Swift 5.10+ (Xcode 15.3 or later).
@@ -17,6 +23,6 @@ scripts/preview.sh            # builds and opens a copy with its own bundle id, 
 build/Spaceboard.app/Contents/MacOS/Spaceboard --self-check   # read-only scan report in the terminal
 ```
 
-## Promo reel
+## Reel source
 
-`promo/` holds the 20 s vertical ad: `index.html` (the animation), `tools/` (frame dump, encoder, sound synth, mux) and `NOTE.md` (how it was made and how to re-render it). The rendered videos are not in the repo.
+`promo/` holds the 20 s vertical ad: `index.html` (the animation), `tools/` (frame dump, encoder, sound synth, mux) and `NOTE.md` (how it was made and how to re-render it). The rendered videos are in the [Promo reel v1 release](https://github.com/naeemahmedpnl/Spaceboard/releases/tag/promo-reel-v1). `promo/tools/gif.swift` makes the README preview.
