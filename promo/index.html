@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spaceboard reel</title>
+<meta name="viewport" content="width=1080, height=1920">
+<link rel="stylesheet" href="./runtime/fonts.css">
+<style>
+/* ACCENT (orange) = the cleaning action: marked to clean, Move to Trash. It means nothing else in this film. */
+@font-face { font-family: "SB Rounded"; src: url("./fonts/SFNSRounded.ttf") format("truetype"); font-weight: 100 900; }
+@font-face { font-family: "SB Mono"; src: url("./fonts/SFNSMono.ttf") format("truetype"); font-weight: 100 900; }
+:root {
+  --ground: #131417;           /* Theme.canvas (0.075, 0.078, 0.09) */
+  --ink: #F3F1EE;
+  --ink-soft: #A7A4A0;
+  --accent: #ED6B4A;           /* Theme.accent (0.93, 0.42, 0.29) */
+  --font: "SB Rounded", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+#main { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--ground);
+        color: var(--ink); font-family: var(--font); font-weight: 600; }
+/* the world: one soft overhead light on the canvas, a vignette and a fixed grain */
+#light { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 900px 1100px at 50% 50%, rgba(255,255,255,.07), rgba(255,255,255,0) 70%),
+  radial-gradient(ellipse 1400px 1700px at 50% 55%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+#grain { position: absolute; inset: 0; opacity: .10; mix-blend-mode: overlay; pointer-events: none; }
+.cam { position: absolute; inset: 0; }
+#board { position: absolute; left: 60px; top: 520px; width: 960px; height: 1100px; }
+.tile { position: absolute; border-radius: 22px; overflow: hidden; }
+.tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22); pointer-events: none; }
+.gname { position: absolute; left: 28px; top: 26px; font-size: 46px; line-height: 52px; white-space: pre; color: rgba(255,255,255,.95); }
+.gsize { position: absolute; left: 28px; top: 84px; font-size: 74px; line-height: 80px; white-space: pre; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.item { position: absolute; border-radius: 14px; overflow: hidden; }
+.item::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0) 50%); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.iname { position: absolute; left: 16px; top: 14px; right: 12px; font-size: 27px; line-height: 31px; color: rgba(255,255,255,.92); }
+.isize { position: absolute; left: 16px; bottom: 12px; font-size: 38px; line-height: 42px; font-weight: 700; color: #fff; white-space: pre; font-variant-numeric: tabular-nums; }
+.badge { position: absolute; right: 12px; top: 12px; padding: 5px 12px 6px; border-radius: 10px; font-size: 22px; line-height: 26px; white-space: pre;
+         font-weight: 650; background: rgba(15,16,19,.72); }
+.inuse { position: absolute; right: 12px; top: 12px; padding: 6px 13px 7px; border-radius: 10px; font-size: 23px; line-height: 26px; white-space: pre;
+         font-weight: 700; color: #131417; background: #F3F1EE; }
+.ring { position: absolute; inset: 0; border-radius: 14px; border: 5px solid var(--accent); }
+.check { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); }
+.check svg { position: absolute; left: 9px; top: 10px; width: 26px; height: 24px; }
+.slot { position: absolute; border-radius: 14px; border: 4px dashed rgba(255,255,255,.42); }
+.chip { position: absolute; padding: 16px 26px 18px; border-radius: 16px; font: 500 40px/46px "SB Mono", ui-monospace, monospace; white-space: pre;
+        color: #F3F1EE; background: #24262B; box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
+.cap { position: absolute; left: 0; width: 1080px; text-align: center; font-size: 72px; line-height: 88px; text-shadow: 0 4px 28px rgba(0,0,0,.55); white-space: pre; letter-spacing: -.01em; }
+#btn { position: absolute; left: 250px; top: 1680px; width: 580px; height: 128px; border-radius: 30px; background: var(--accent);
+       box-shadow: 0 24px 60px rgba(237,107,74,.32), inset 0 1px 0 rgba(255,255,255,.3); }
+#btnLabel { position: absolute; left: 0; top: 36px; width: 580px; text-align: center; font-size: 46px; line-height: 60px; color: #fff; white-space: pre; font-weight: 700; }
+#bar { position: absolute; left: -40px; top: 1640px; width: 1160px; height: 190px; }
+#barItem { position: absolute; left: 310px; top: 26px; height: 138px; width: 540px; border-radius: 30px; background: rgba(52,54,60,.92); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 24px 50px rgba(0,0,0,.45); }
+#drive { position: absolute; left: 44px; top: 36px; width: 96px; height: 66px; }
+#free { position: absolute; left: 170px; top: 20px; font-size: 88px; line-height: 98px; font-weight: 650; white-space: pre; font-variant-numeric: tabular-nums; }
+#cursor { position: absolute; left: 0; top: 0; width: 60px; height: 80px; transform-origin: 0 0; }
+#mark { position: absolute; left: 0; top: 0; }
+#word { position: absolute; left: 0; top: 1150px; width: 1080px; text-align: center; font-size: 132px; line-height: 150px; font-weight: 700; white-space: pre; letter-spacing: -.02em; }
+#tag { position: absolute; left: 0; top: 1316px; width: 1080px; text-align: center; font-size: 50px; line-height: 60px; font-weight: 550; white-space: pre; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="light"></div>
+  <svg id="grain" width="1080" height="1920"><filter id="gn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1 0"/></filter><rect width="1080" height="1920" filter="url(#gn)"/></svg>
+
+  <div id="cam" class="cam">
+    <div id="board"></div>
+  </div>
+
+  <div id="scrim" style="position:absolute;left:0;top:0;width:1080px;height:600px;background:linear-gradient(180deg,rgba(19,20,23,.92) 0%,rgba(19,20,23,.75) 55%,rgba(19,20,23,0) 100%)"></div>
+  <!-- captions (screen space, top zone) -->
+  <div id="c1" class="cap" style="top:250px">Where did my disk go?</div>
+  <div id="c2" class="cap" style="top:250px">Your dev tools left it here.</div>
+  <div id="c3a" class="cap" style="top:210px">Spaceboard reads your projects</div>
+  <div id="c3b" class="cap" style="top:300px">and keeps what they still use.</div>
+  <div id="c4a" class="cap" style="top:210px">Everything goes to the Trash,</div>
+  <div id="c4b" class="cap" style="top:300px">and you can put it back.</div>
+
+  <div id="btn"><div id="btnLabel">Move 0 GB to Trash</div></div>
+
+  <div id="bar"><div id="barItem">
+    <svg id="drive" viewBox="0 0 74 50"><rect x="3" y="3" width="68" height="44" rx="10" fill="none" stroke="#F3F1EE" stroke-width="5"/><line x1="14" y1="33" x2="44" y2="33" stroke="#F3F1EE" stroke-width="5" stroke-linecap="round"/><circle cx="58" cy="33" r="4" fill="#F3F1EE"/></svg>
+    <div id="free">107.9 GB</div>
+  </div></div>
+
+  <svg id="cursor" viewBox="0 0 60 80"><path d="M3 3 L3 62 L18 49 L28 73 L39 68 L29 45 L49 45 Z" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/></svg>
+
+  <div id="word">Spaceboard</div>
+  <div id="tag">Clean up what your dev tools left behind.</div>
+</div>
+
+<script src="./runtime/vendor/gsap.min.js"></script>
+<script src="./runtime/motion.js"></script>
+<script>
+const M = Motion.film({ fps: 30, duration: 20, width: 1080, height: 1920, clock: 'smooth' });
+const ACCENT = '#ED6B4A';
+const BX = 60, BY = 520, BW = 960, BH = 1100;   // board rect in screen px
+const board = document.getElementById('board');
+
+/* ---------- data: this Mac's real scan (SelfCheck run, 2026-12-06), in GB ---------- */
+const GROUPS = [
+  { id: 'xcode', name: 'Xcode', color: '#4D8CFA', items: [
+    { id: 'ios183', name: 'iOS 18.3.1 runtime', gb: 8.71, safety: 'Re-download', mark: true },
+    { id: 'ios265', name: 'iOS 26.5 runtime', gb: 8.49, safety: 'Re-download', mark: true },
+    { id: 'ios270', name: 'iOS 27.0 runtime', gb: 8.07, inUse: true },
+    { id: 'xrest', name: 'Other Xcode files', gb: 22.53, safety: 'Review' } ] },
+  { id: 'android', name: 'Android', color: '#5CC773', items: [
+    { id: 'pixel', name: 'Pixel 9 emulator', gb: 8.95, safety: 'Review' },
+    { id: 'ndk29', name: 'NDK 29.0', gb: 3.31, safety: 'Re-download' },
+    { id: 'ndk263', name: 'NDK 26.3', gb: 3.18, inUse: true },
+    { id: 'arest', name: 'Other Android files', gb: 14.87, safety: 'Review' } ] },
+  { id: 'gradle', name: 'Gradle', color: '#33B8BF', items: [
+    { id: 'g1', name: 'Gradle 8.14.3 caches', gb: 5.38, safety: 'Safe', mark: true },
+    { id: 'g2', name: 'Gradle 8.14 caches', gb: 4.48, safety: 'Safe', mark: true },
+    { id: 'grest', name: 'Other Gradle files', gb: 9.18, safety: 'Review' } ] },
+  { id: 'browsers', name: 'Browsers', color: '#F26680', items: [
+    { id: 'chrome', name: 'Chrome website files', gb: 9.10, safety: 'Safe', mark: true },
+    { id: 'chromeai', name: 'Chrome AI model', gb: 4.27, safety: 'Re-download' },
+    { id: 'offline', name: 'Chrome offline data', gb: 3.04, safety: 'Review' } ] },
+  { id: 'packages', name: 'Packages', color: '#CC66D9', items: [
+    { id: 'specs', name: 'CocoaPods specs repo', gb: 5.94, inUse: true },
+    { id: 'npm', name: 'npm cache', gb: 3.85, safety: 'Safe', mark: true },
+    { id: 'prest', name: 'Other packages', gb: 4.23, safety: 'Review' },
+    { id: 'node20', name: 'Node v20.19.4', gb: 1.28, inUse: true } ] },
+  { id: 'flutter', name: 'Flutter', color: '#8C73FA', items: [
+    { id: 'dart', name: 'Dart and Flutter packages', gb: 4.20, safety: 'Re-download' } ] },
+  { id: 'editors', name: 'Editors', color: '#F2C740', items: [
+    { id: 'anti', name: 'Antigravity', gb: 1.69, safety: 'Safe', mark: true },
+    { id: 'vscode', name: 'VS Code', gb: 0.92, safety: 'Safe', mark: true },
+    { id: 'cursorapp', name: 'Cursor', gb: 0.42, safety: 'Safe', mark: true },
+    { id: 'erest', name: 'Other', gb: 0.27 } ] },
+];
+GROUPS.forEach((g) => g.gb = g.items.reduce((s, i) => s + i.gb, 0));
+const SAFETY = { 'Safe': '#5FD38A', 'Re-download': '#6FA8FF', 'Review': '#FFAE4D' };
+
+/* ---------- squarified treemap (build time only) ---------- */
+function squarify(list, x, y, w, h) {
+  const total = list.reduce((s, d) => s + d.v, 0), out = [];
+  const scale = (w * h) / total;
+  let items = list.map((d) => ({ d, a: d.v * scale })), rect = { x, y, w, h };
+  const worst = (row, side) => { const s = row.reduce((t, r) => t + r.a, 0); let m = 0;
+    for (const r of row) m = Math.max(m, (side * side * r.a) / (s * s), (s * s) / (side * side * r.a)); return m; };
+  while (items.length) {
+    const side = Math.min(rect.w, rect.h); let row = [items[0]], i = 1;
+    while (i < items.length && worst(row.concat(items[i]), side) <= worst(row, side)) { row.push(items[i]); i++; }
+    const s = row.reduce((t, r) => t + r.a, 0);
+    if (rect.w >= rect.h) { const cw = s / rect.h; let cy = rect.y;
+      for (const r of row) { const ch = r.a / cw; out.push({ d: r.d, x: rect.x, y: cy, w: cw, h: ch }); cy += ch; }
+      rect = { x: rect.x + cw, y: rect.y, w: rect.w - cw, h: rect.h };
+    } else { const ch = s / rect.w; let cx = rect.x;
+      for (const r of row) { const cw = r.a / ch; out.push({ d: r.d, x: cx, y: rect.y, w: cw, h: ch }); cx += cw; }
+      rect = { x: rect.x, y: rect.y + ch, w: rect.w, h: rect.h - ch };
+    }
+    items = items.slice(row.length);
+  }
+  return out;
+}
+const G = 10, IG = 6;   // gaps between groups, between items
+const fmt = (gb) => (gb >= 10 ? gb.toFixed(1) : gb.toFixed(2).replace(/0$/, '')) + ' GB';
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k));
+  return 'rgb(' + c.join(',') + ')'; };
+const el = (cls, parent, css, html) => { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css || {});
+  if (html != null) e.innerHTML = html; parent.appendChild(e); return e; };
+const px = (v) => Math.round(v) + 'px';
+const R = {};   // item id -> { el, x, y, w, h, item, group }
+
+const groupRects = squarify(GROUPS.map((g) => ({ v: g.gb, g })), 0, 0, BW, BH);
+groupRects.forEach((r, gi) => {
+  const g = r.d.g; const gx = r.x + G / 2, gy = r.y + G / 2, gw = r.w - G, gh = r.h - G;
+  g.rect = { x: gx, y: gy, w: gw, h: gh };
+  const t = el('tile', board, { left: px(gx), top: px(gy), width: px(gw), height: px(gh), background: g.color });
+  t.id = 'g-' + g.id; g.el = t;
+  if (gw > 180 && gh > 150) { el('gname', t, {}, g.name); el('gsize', t, {}, fmt(g.gb)); }
+  else if (gw > 120) { el('gname', t, { fontSize: '30px', left: '18px', top: '16px' }, g.name); }
+  const itemRects = squarify(g.items.slice().sort((a, b) => b.gb - a.gb).map((i) => ({ v: i.gb, i })), gx, gy, gw, gh);
+  itemRects.forEach((ir, k) => {
+    const it = ir.d.i; const x = ir.x + IG / 2, y = ir.y + IG / 2, w = ir.w - IG, h = ir.h - IG;
+    const e = el('item', board, { left: px(x), top: px(y), width: px(w), height: px(h), background: shade(g.color, k % 2 ? .62 : .72) });
+    e.id = 'i-' + it.id;
+    const big = w > 230 && h > 150, mid = w > 150 && h > 110;
+    if (big || mid) { el('iname', e, mid && !big ? { fontSize: '23px', lineHeight: '27px' } : {}, it.name);
+      el('isize', e, mid && !big ? { fontSize: '30px', lineHeight: '34px' } : {}, fmt(it.gb)); }
+    else if (w > 80 && h > 60) el('isize', e, { fontSize: '26px', lineHeight: '30px', left: '12px', bottom: '8px' }, fmt(it.gb));
+    R[it.id] = { el: e, x, y, w, h, item: it, group: g, big, mid };
+  });
+});
+
+/* ---------- BEAT 1  HOOK (0-66): macro on the Xcode tile, the UI itself asks the question ---------- */
+const X = GROUPS[0].rect;
+const fit = 1000 / X.w;   // Xcode tile fills the frame width
+const ox = BX + X.x, oy = BY + X.y;      // zoom about the tile's top-left corner, placed on screen at (40, 640)
+// camera: scale about screen origin, so translate keeps the tile corner at (40,560)
+const camX0 = 40 - ox * fit, camY0 = 640 - oy * fit;
+const focus = (id, sc) => { const r = R[id]; const cx = BX + r.x + r.w / 2, cy = BY + r.y + r.h / 2;
+  return { scale: sc, x: 540 - cx * sc, y: 1080 - cy * sc }; };
+const HOME = { scale: 1, x: 0, y: 0 };
+M.camera('#cam', [[0, { scale: fit * 1.04, x: camX0 - 20, y: camY0 - 30 }], [62, { scale: fit, x: camX0, y: camY0 }, 'cruise'],
+                  [100, HOME, 'softInOut'], [176, HOME], [198, focus('ndk263', 1.9), 'softInOut'], [216, focus('ndk263', 1.95)],
+                  [234, focus('specs', 1.9), 'softInOut'], [244, focus('specs', 1.95)], [260, focus('node20', 2.1), 'softInOut'],
+                  [270, focus('node20', 2.15)], [292, HOME, 'softInOut']], { origin: '0px 0px' });
+M.words('#c1', { at: 4, mech: 'rise', dist: 70, gaps: [4, 4, 4, 6], smear: true });
+M.exit('#c1', { at: 58, frames: 10, to: { y: -90 }, smear: true, hide: true });
+
+/* ---------- BEAT 2  TURN (66-170): pull out to the whole board, groups split into what is inside them ---------- */
+const order = [];
+GROUPS.forEach((g) => g.items.forEach((it) => order.push(it.id)));
+M.cascade(order.map((id) => '#i-' + id), { at: 104, gaps: 2, fn: (e, f) => M.enter(e, { at: f, frames: 10, ease: 'softLand', from: { scale: .86 } }) });
+GROUPS.forEach((g) => M.hide(g.el, 150));   // group tiles fully covered by their items by now
+M.words('#c2', { at: 104, mech: 'rise', dist: 70, gaps: 4, smear: true });
+M.exit('#c2', { at: 164, frames: 10, to: { y: -90 }, smear: true, hide: true });
+
+/* ---------- BEAT 3  PROOF (170-330): real project files land on what they use; everything else gets a label ---------- */
+M.words('#c3a', { at: 176, mech: 'rise', dist: 70, gaps: 4, smear: true });
+M.words('#c3b', { at: 194, mech: 'rise', dist: 70, gaps: 4, smear: true });
+const CHIPS = [
+  { text: 'build.gradle', target: 'ndk263', at: 186 },
+  { text: 'Podfile', target: 'specs', at: 212 },
+  { text: '.nvmrc', target: 'node20', at: 238 },
+];
+CHIPS.forEach((c, k) => {
+  const r = R[c.target]; const chip = el('chip', board, { left: '0px', top: '0px' }, c.text); chip.id = 'chip' + k;
+  const cw = 52 + 24.1 * c.text.length, ch = 82;   // mono 40px: measured before fonts load would be wrong
+  const tx0 = r.x + r.w / 2 - cw / 2, sx = Math.max(-40, Math.min(BW - cw + 40, tx0 + 60)), sy = r.y + r.h / 2 + 300;   // starts below its tile, inside the zoomed view
+  const tx = r.x + r.w / 2 - cw / 2, ty = r.y + r.h / 2 - ch / 2;
+  M.enter(chip, { at: c.at, frames: 9, ease: 'softLand', from: { y: 120, scale: 1.5 }, smear: { axis: 'y', px: 24 } });
+  M.kf(chip, 'x', [[0, sx], [c.at + 10, sx], [c.at + 24, tx, 'whip']]);
+  M.kf(chip, 'y', [[0, sy], [c.at + 10, sy], [c.at + 24, ty, 'whip']], {});
+  M.kf(chip, 'scale', [[0, 1], [c.at + 10, 1], [c.at + 24, .55, 'gentleIn']]);
+  M.hide(chip, c.at + 24);
+  const tag = el('inuse', r.el, r.w < 170 ? { right: '8px', top: '8px', fontSize: '19px', padding: '4px 9px 5px' } : {}, 'In use');
+  M.enter(tag, { at: c.at + 24, frames: 8, ease: 'softLand', from: { scale: 1.8 } });
+  M.kf(r.el, 'boxShadow', [[0, '0 0 0 0px rgba(243,241,238,0)'], [c.at + 23, '0 0 0 0px rgba(243,241,238,0)'], [c.at + 24, '0 0 0 5px rgba(243,241,238,1)'],
+                            [c.at + 40, '0 0 0 3px rgba(243,241,238,.55)', 'softLand']]);
+});
+// the newest iOS runtime is kept too: Spaceboard keeps the newest runtime per platform
+{ const r = R.ios270; const tag = el('inuse', r.el, {}, 'In use'); M.enter(tag, { at: 282, frames: 8, ease: 'softLand', from: { scale: 1.8 } });
+  M.kf(r.el, 'boxShadow', [[0, '0 0 0 0px rgba(243,241,238,0)'], [281, '0 0 0 0px rgba(243,241,238,0)'], [282, '0 0 0 5px rgba(243,241,238,1)'], [298, '0 0 0 3px rgba(243,241,238,.55)', 'softLand'],
+  [520, '0 0 0 3px rgba(243,241,238,.55)'], [528, '0 0 0 0px rgba(243,241,238,0)']]); }   // the outline goes when it becomes part of the mark
+// safety labels cascade over everything that is not in use
+const labelled = order.filter((id) => R[id].item.safety && (R[id].big || R[id].mid));
+M.cascade(labelled.map((id) => { const r = R[id]; const b = el('badge', r.el, { color: SAFETY[r.item.safety] }, r.item.safety); b.id = 'b-' + id; return b; }),
+  { at: 290, gaps: 2, fn: (e, f) => M.enter(e, { at: f, frames: 8, ease: 'softLand', from: { scale: 1.5 } }) });
+M.exit('#c3a', { at: 322, frames: 10, to: { y: -90 }, smear: true, hide: true });
+M.exit('#c3b', { at: 324, frames: 10, to: { y: -90 }, smear: true, hide: true });
+
+/* ---------- BEAT 4  PAYOFF (330-510): only Safe and re-download items are marked; one press; the drive gets the space back ---------- */
+const marked = order.filter((id) => R[id].item.mark);
+const checkSvg = '<svg viewBox="0 0 26 24"><path d="M3 13 L10 20 L23 4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const markOn = M.cascade(marked.map((id) => '#i-' + id), { at: 336, gaps: 3, fn: (e, f) => {
+  const id = e.id.slice(2), r = R[id];
+  const ring = el('ring', e); M.show(ring, f);
+  const b = document.getElementById('b-' + id); if (b) M.hide(b, f);
+  if (r.w > 70 && r.h > 70) { const c = el('check', e, {}, checkSvg); M.enter(c, { at: f, frames: 7, ease: 'softLand', from: { scale: 1.9 } }); }
+} });
+// button rises with the running total of what is marked
+M.enter('#btn', { at: 340, frames: 12, ease: 'softLand', from: { y: 260 }, smear: { axis: 'y', px: 30 } });
+{ const lab = document.getElementById('btnLabel'); let run = 0; const steps = [];
+  marked.forEach((id, k) => { run += R[id].item.gb; steps.push([markOn[k], run]); });
+  const total = run;   // 43.04
+  // one text value per frame (seek-safe: a step track on a CSS var, written by an onUpdate-free kf on a dummy prop)
+  const vals = [];
+  for (let f = 0; f <= 600; f++) { let v = 0; for (const [sf, sv] of steps) if (f >= sf) v = sv; vals.push(v); }
+  const holder = { v: 0 };
+  M.tl.to(holder, { duration: M.f(600), ease: 'none', onUpdate: () => {
+    const f = Math.min(600, Math.max(0, Math.round(M.tl.time() * 30)));
+    lab.textContent = 'Move ' + vals[f].toFixed(2) + ' GB to Trash'; } }, 0);
+  window.__total = total; }
+M.cursor('#cursor', { keys: [[372, 1080, 1960, 3.2, -18], [398, 640, 1752, 1, 0]], ease: 'glide' });
+M.press('#cursor', '#btn', { at: 404, cursorDepth: .82, targetDepth: .94, lag: 1, frames: 3, release: true });
+M.hide('#cursor', 430);
+// marked tiles fly into the button and leave their outline behind
+const btnC = { x: 540 - BX, y: 1744 - BY };
+M.cascade(marked.map((id) => '#i-' + id), { at: 408, gaps: 2, fn: (e, f) => {
+  const r = R[e.id.slice(2)];
+  const slot = el('slot', board, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) }); slot.id = 's-' + e.id.slice(2);
+  M.show(slot, f);
+  const dx = btnC.x - (r.x + r.w / 2), dy = btnC.y - (r.y + r.h / 2);
+  M.exit(e, { at: f, frames: 13, ease: 'accelExit', to: { x: dx, y: dy, scale: .08 }, hide: true });
+} });
+M.words('#c4a', { at: 414, mech: 'rise', dist: 70, gaps: 4, smear: true });
+M.words('#c4b', { at: 432, mech: 'rise', dist: 70, gaps: 4, smear: true });
+M.exit('#btn', { at: 432, frames: 10, to: { y: 240, scale: .9 }, smear: true, hide: true });
+M.enter('#bar', { at: 443, frames: 12, ease: 'softLand', from: { y: 200 }, smear: { axis: 'y', px: 26 } });
+M.count('#free', { at: 456, from: 107.9, to: 150.9, frames: 26, round: false, format: (v) => v.toFixed(1) + ' GB' });
+M.exit('#c4a', { at: 502, frames: 10, to: { y: -90 }, smear: true, hide: true });
+M.exit('#c4b', { at: 504, frames: 10, to: { y: -90 }, smear: true, hide: true });
+
+/* ---------- BEAT 5  CTA (510-600): what is left reflows into the mark ---------- */
+M.exit('#bar', { at: 508, frames: 12, to: { y: 220 }, smear: true, hide: true });
+const LS = 400, LX = BW / 2 - LS / 2, LY = 640 - BY - 20;   // logo square in board coords
+const s = LS, gap = s * .07, big = s * .55, small = s - big - gap;
+const LOGO = [
+  { id: 'xrest', x: 0, y: 0, w: big, h: big, c: ACCENT },
+  { id: 'ios270', x: big + gap, y: 0, w: small, h: big * .55, c: '#F5BF4D' },
+  { id: 'pixel', x: big + gap, y: big * .55 + gap, w: (small - gap) / 2, h: big * .45 - gap, c: '#4DBF8C' },
+  { id: 'arest', x: big + gap + (small + gap) / 2, y: big * .55 + gap, w: (small - gap) / 2, h: big * .45 - gap, c: '#8C73FA' },
+  { id: 'grest', x: 0, y: big + gap, w: s * .3, h: s - big - gap, c: '#4D8CFA' },
+];
+const keep = new Set(LOGO.map((l) => l.id).concat(['ios183']));
+const leaving = order.filter((id) => !keep.has(id) && !R[id].item.mark);
+M.cascade(leaving.map((id) => '#i-' + id), { at: 512, gaps: 1, fn: (e, f) => M.exit(e, { at: f, frames: 9, ease: 'accelExit', to: { scale: .2 }, hide: true }) });
+marked.filter((id) => id !== 'ios183').forEach((id, k) => M.exit('#s-' + id, { at: 512 + k, frames: 9, ease: 'accelExit', to: { scale: .2 }, hide: true }));
+const RF = 520, RT = 546;   // reflow frames
+LOGO.forEach((l) => {
+  const r = R[l.id], e = r.el;
+  for (const kid of e.children) M.kf(kid, 'opacity', [[0, 1], [RF, 1], [RF + 6, 0]]);
+  M.kf(e, 'left', [[0, r.x], [RF, r.x], [RT, LX + l.x, 'snapSettle']], { fmt: px });
+  M.kf(e, 'top', [[0, r.y], [RF, r.y], [RT, LY + l.y, 'snapSettle']], { fmt: px });
+  M.kf(e, 'width', [[0, r.w], [RF, r.w], [RT, l.w, 'snapSettle']], { fmt: px });
+  M.kf(e, 'height', [[0, r.h], [RF, r.h], [RT, l.h, 'snapSettle']], { fmt: px });
+  M.kf(e, 'borderRadius', [[0, 14], [RF, 14], [RT, s * .09, 'snapSettle']], { fmt: px });
+  const tint = el('', e, { position: 'absolute', inset: '0', background: l.c, borderRadius: 'inherit' });
+  M.kf(tint, 'opacity', [[0, 0], [RF + 4, 0], [RF + 11, 1, 'softInOut']]);
+});
+{ const r = R.ios183, sl = document.getElementById('s-ios183');
+  const dx = s * .3 + gap, dy = big + gap, dw = s - s * .3 - gap, dh = s - big - gap;
+  M.kf(sl, 'left', [[0, r.x], [RF, r.x], [RT, LX + dx, 'snapSettle']], { fmt: px });
+  M.kf(sl, 'top', [[0, r.y], [RF, r.y], [RT, LY + dy, 'snapSettle']], { fmt: px });
+  M.kf(sl, 'width', [[0, r.w], [RF, r.w], [RT, dw, 'snapSettle']], { fmt: px });
+  M.kf(sl, 'height', [[0, r.h], [RF, r.h], [RT, dh, 'snapSettle']], { fmt: px });
+  M.kf(sl, 'borderRadius', [[0, 14], [RF, 14], [RT, s * .09, 'snapSettle']], { fmt: px }); }
+M.words('#word', { at: 540, mech: 'rise', dist: 90, frames: 14 });
+M.words('#tag', { at: 552, mech: 'rise', dist: 50, gaps: 3 });
+M.drift('#board', { prop: 'scale', from: 1, to: .97, start: 546, end: 600 });
+// keep the payoff alive while the caption is read: a slow push on a wrapper (its own transform track)
+M.drift(M.wrap('#board'), { prop: 'scale', from: 1, to: 1.025, start: 300, end: 512 });
+
+window.__ready = Motion.loaded().then(() => { if (/selftest/.test(location.search)) Motion.selfTest(M, { samples: 24 }); });
+</script>
+</body>
+</html>

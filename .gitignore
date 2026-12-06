@@ -1,0 +1,13 @@
+.build/
+build/
+.DS_Store
+promo/look*/
+promo/stills/
+promo/*.mp4
+promo/*.events.json
+promo/frames/
+# Apple system fonts may not be redistributed: copy them locally (see promo/NOTE.md)
+promo/fonts/*.ttf
+promo/audio/*.wav
+promo/runtime/hero3d/
+promo/runtime/native-ui/

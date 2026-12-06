@@ -1,0 +1,22 @@
+# Spaceboard
+
+A macOS app that finds the disk space your developer tools left behind (old Xcode simulators and runtimes, Android SDK parts, Gradle caches, Flutter and Node versions, package caches, browser and editor caches) and helps you clean it safely.
+
+- It reads your projects (gradle-wrapper, `ndkVersion`, `.fvmrc`, `.nvmrc`, Podfile …) to learn which versions you still use, and marks those **In use**.
+- Each item has a label: **Safe**, **Re-download**, **Review** or **Manual**. At first only Safe items are marked.
+- Cleaning moves files to the Trash, and History can put them back.
+- Tools: Space Map (treemap), Duplicates, Browser Profiles, menu bar extra.
+
+## Build
+
+Requires macOS 14+ and Swift 5.10+ (Xcode 15.3 or later).
+
+```bash
+scripts/build-app.sh          # builds build/Spaceboard.app (ad-hoc signed)
+scripts/preview.sh            # builds and opens a copy with its own bundle id, next to an installed Spaceboard
+build/Spaceboard.app/Contents/MacOS/Spaceboard --self-check   # read-only scan report in the terminal
+```
+
+## Promo reel
+
+`promo/` holds the 20 s vertical ad: `index.html` (the animation), `tools/` (frame dump, encoder, sound synth, mux) and `NOTE.md` (how it was made and how to re-render it). The rendered videos are not in the repo.
