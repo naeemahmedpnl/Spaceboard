@@ -11,8 +11,8 @@ enum Os { macos, windows, linux }
 Os get currentOs => Platform.isMacOS
     ? Os.macos
     : Platform.isWindows
-        ? Os.windows
-        : Os.linux;
+    ? Os.windows
+    : Os.linux;
 
 final String sep = Platform.pathSeparator;
 
@@ -40,7 +40,9 @@ String extensionOf(String path) {
 }
 
 String homeDirectory() =>
-    Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'] ?? Directory.current.path;
+    Platform.environment['HOME'] ??
+    Platform.environment['USERPROFILE'] ??
+    Directory.current.path;
 
 /// Measures how much disk space files and folders take.
 ///
@@ -49,18 +51,58 @@ String homeDirectory() =>
 class Sizer {
   static int size(String path) => sizeOfAll([path]);
 
-  static int sizeOfAll(List<String> paths) {
-    final existing = paths.where((p) => FileSystemEntity.typeSync(p, followLinks: false) != FileSystemEntityType.notFound).toList();
-    if (existing.isEmpty) return 0;
-    if (currentOs == Os.windows) return existing.fold(0, (s, p) => s + _walk(p));
-    var total = 0;
-    // Keep each command line reasonably short.
-    for (var i = 0; i < existing.length; i += 200) {
-      final chunk = existing.sublist(i, i + 200 > existing.length ? existing.length : i + 200);
+  /// Sizes of several paths at once, keyed by path. One `du` call per 200 paths.
+  static Map<String, int> sizesOf(List<String> paths) {
+    final out = <String, int>{};
+    if (paths.isEmpty) return out;
+    if (currentOs == Os.windows) {
+      for (final p in paths) {
+        out[p] = _walk(p);
+      }
+      return out;
+    }
+    for (var i = 0; i < paths.length; i += 200) {
+      final chunk = paths.sublist(
+        i,
+        i + 200 > paths.length ? paths.length : i + 200,
+      );
       final r = Process.runSync('du', ['-sk', ...chunk], stdoutEncoding: utf8);
       for (final line in (r.stdout as String).split('\n')) {
         final tab = line.indexOf('\t');
-        if (tab > 0) total += (int.tryParse(line.substring(0, tab).trim()) ?? 0) * 1024;
+        if (tab > 0) {
+          out[line.substring(tab + 1)] =
+              (int.tryParse(line.substring(0, tab).trim()) ?? 0) * 1024;
+        }
+      }
+    }
+    return out;
+  }
+
+  static int sizeOfAll(List<String> paths) {
+    final existing = paths
+        .where(
+          (p) =>
+              FileSystemEntity.typeSync(p, followLinks: false) !=
+              FileSystemEntityType.notFound,
+        )
+        .toList();
+    if (existing.isEmpty) return 0;
+    if (currentOs == Os.windows) {
+      return existing.fold(0, (s, p) => s + _walk(p));
+    }
+    var total = 0;
+    // Keep each command line reasonably short.
+    for (var i = 0; i < existing.length; i += 200) {
+      final chunk = existing.sublist(
+        i,
+        i + 200 > existing.length ? existing.length : i + 200,
+      );
+      final r = Process.runSync('du', ['-sk', ...chunk], stdoutEncoding: utf8);
+      for (final line in (r.stdout as String).split('\n')) {
+        final tab = line.indexOf('\t');
+        if (tab > 0) {
+          total += (int.tryParse(line.substring(0, tab).trim()) ?? 0) * 1024;
+        }
       }
     }
     return total;
@@ -72,7 +114,9 @@ class Sizer {
     if (type != FileSystemEntityType.directory) return 0;
     var total = 0;
     try {
-      for (final e in Directory(path).listSync(recursive: true, followLinks: false)) {
+      for (final e in Directory(
+        path,
+      ).listSync(recursive: true, followLinks: false)) {
         if (e is File) {
           try {
             total += e.lengthSync();
@@ -94,7 +138,9 @@ class Sizer {
 }
 
 class FileInfo {
-  static bool exists(String p) => FileSystemEntity.typeSync(p, followLinks: false) != FileSystemEntityType.notFound;
+  static bool exists(String p) =>
+      FileSystemEntity.typeSync(p, followLinks: false) !=
+      FileSystemEntityType.notFound;
   static bool isDirectory(String p) => FileSystemEntity.isDirectorySync(p);
   static bool isFile(String p) => FileSystemEntity.isFileSync(p);
 
@@ -120,7 +166,10 @@ class FileInfo {
 
   static List<String> children(String dir) {
     try {
-      return Directory(dir).listSync(followLinks: false).map((e) => e.path).toList();
+      return Directory(dir)
+          .listSync(followLinks: false)
+          .map((e) => e.path)
+          .toList();
     } catch (_) {
       return const [];
     }
@@ -159,7 +208,8 @@ class Glob {
     for (final comp in pattern.split('/')) {
       if (comp.isEmpty) continue;
       final next = <String>[];
-      final wild = comp.contains('*') || comp.contains('?') || comp.contains('[');
+      final wild =
+          comp.contains('*') || comp.contains('?') || comp.contains('[');
       for (final base in current) {
         if (wild) {
           final re = _toRegExp(comp);
@@ -182,28 +232,28 @@ class Glob {
 
   static final _cache = <String, RegExp>{};
   static RegExp _toRegExp(String comp) => _cache.putIfAbsent(comp, () {
-        final b = StringBuffer('^');
-        for (var i = 0; i < comp.length; i++) {
-          final c = comp[i];
-          if (c == '*') {
-            b.write('.*');
-          } else if (c == '?') {
-            b.write('.');
-          } else if (c == '[') {
-            final end = comp.indexOf(']', i);
-            if (end > i) {
-              b.write(comp.substring(i, end + 1));
-              i = end;
-            } else {
-              b.write(r'\[');
-            }
-          } else {
-            b.write(RegExp.escape(c));
-          }
+    final b = StringBuffer('^');
+    for (var i = 0; i < comp.length; i++) {
+      final c = comp[i];
+      if (c == '*') {
+        b.write('.*');
+      } else if (c == '?') {
+        b.write('.');
+      } else if (c == '[') {
+        final end = comp.indexOf(']', i);
+        if (end > i) {
+          b.write(comp.substring(i, end + 1));
+          i = end;
+        } else {
+          b.write(r'\[');
         }
-        b.write(r'$');
-        return RegExp(b.toString());
-      });
+      } else {
+        b.write(RegExp.escape(c));
+      }
+    }
+    b.write(r'$');
+    return RegExp(b.toString());
+  });
 }
 
 class ShellOutput {
@@ -215,15 +265,22 @@ class ShellOutput {
 
 /// Runs a command and returns its output, giving up after [timeout].
 class Shell {
-  static Future<ShellOutput> run(String exe, List<String> args, {Duration timeout = const Duration(seconds: 60)}) async {
+  static Future<ShellOutput> run(
+    String exe,
+    List<String> args, {
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
     try {
       final p = await Process.start(exe, args);
       final out = p.stdout.transform(utf8.decoder).join();
       final err = p.stderr.transform(utf8.decoder).join();
-      final code = await p.exitCode.timeout(timeout, onTimeout: () {
-        p.kill();
-        return -1;
-      });
+      final code = await p.exitCode.timeout(
+        timeout,
+        onTimeout: () {
+          p.kill();
+          return -1;
+        },
+      );
       return ShellOutput(code, await out, await err);
     } catch (e) {
       return ShellOutput(-1, '', e.toString());
@@ -233,7 +290,14 @@ class Shell {
   /// Reads one value from a macOS property list (binary or XML). Dates come back as ISO text.
   static Future<String?> plistValue(String plist, String keyPath) async {
     if (currentOs != Os.macos || !FileInfo.exists(plist)) return null;
-    final r = await run('/usr/bin/plutil', ['-extract', keyPath, 'raw', '-o', '-', plist], timeout: const Duration(seconds: 10));
+    final r = await run('/usr/bin/plutil', [
+      '-extract',
+      keyPath,
+      'raw',
+      '-o',
+      '-',
+      plist,
+    ], timeout: const Duration(seconds: 10));
     if (r.status != 0) return null;
     final v = r.stdout.trim();
     return v.isEmpty ? null : v;

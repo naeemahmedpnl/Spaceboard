@@ -17,7 +17,9 @@ import 'package:spaceboard/core/usage.dart';
 void put(String home, String rel, {int bytes = 10, String? text}) {
   final f = File(joinPath(home, rel));
   f.parent.createSync(recursive: true);
-  text != null ? f.writeAsStringSync(text) : f.writeAsBytesSync(List.filled(bytes, 7));
+  text != null
+      ? f.writeAsStringSync(text)
+      : f.writeAsBytesSync(List.filled(bytes, 7));
 }
 
 void main() {
@@ -42,8 +44,16 @@ void main() {
 
   group('parsers', () {
     test('gradle versions', () {
-      expect(UsageParsers.gradleVersionFromWrapper(r'distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip'), '8.7');
-      expect(UsageParsers.gradleVersionFromWrapper('x/gradle-7.6.1-all.zip'), '7.6.1');
+      expect(
+        UsageParsers.gradleVersionFromWrapper(
+          r'distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip',
+        ),
+        '8.7',
+      );
+      expect(
+        UsageParsers.gradleVersionFromWrapper('x/gradle-7.6.1-all.zip'),
+        '7.6.1',
+      );
       expect(UsageParsers.gradleVersionFromDistFolder('gradle-8.7-bin'), '8.7');
       expect(UsageParsers.gradleVersionFromDistFolder('caches'), isNull);
     });
@@ -53,9 +63,22 @@ void main() {
       expect(UsageParsers.nodeMajor('lts/hydrogen'), isNull);
     });
     test('podfile git specs', () {
-      expect(UsageParsers.usesGitSpecs("source 'https://github.com/CocoaPods/Specs.git'"), isTrue);
-      expect(UsageParsers.usesGitSpecs("# source 'https://github.com/CocoaPods/Specs.git'"), isFalse);
-      expect(UsageParsers.usesGitSpecs("source 'https://cdn.cocoapods.org/'"), isFalse);
+      expect(
+        UsageParsers.usesGitSpecs(
+          "source 'https://github.com/CocoaPods/Specs.git'",
+        ),
+        isTrue,
+      );
+      expect(
+        UsageParsers.usesGitSpecs(
+          "# source 'https://github.com/CocoaPods/Specs.git'",
+        ),
+        isFalse,
+      );
+      expect(
+        UsageParsers.usesGitSpecs("source 'https://cdn.cocoapods.org/'"),
+        isFalse,
+      );
     });
     test('version compare', () {
       expect(UsageParsers.versionLess('9.9', '10.2'), isTrue);
@@ -63,7 +86,11 @@ void main() {
       expect(UsageParsers.compareVersions('8.7', '8.7'), 0);
     });
     test('project scan reads gradle, node and fvm settings', () {
-      put(home, 'code/app/gradle/wrapper/gradle-wrapper.properties', text: 'distributionUrl=https\\://x/gradle-8.4-bin.zip');
+      put(
+        home,
+        'code/app/gradle/wrapper/gradle-wrapper.properties',
+        text: 'distributionUrl=https\\://x/gradle-8.4-bin.zip',
+      );
       put(home, 'code/app/build.gradle', text: '');
       put(home, 'code/web/.nvmrc', text: 'v20.1.0');
       put(home, 'code/web/package.json', text: '{}');
@@ -83,7 +110,10 @@ void main() {
       put(home, 'a/.hidden.txt');
       put(home, 'a/v1/x');
       put(home, 'a/v2/x');
-      expect(Glob.expand('a/*.txt', home).map(baseName), ['one.txt', 'two.txt']);
+      expect(Glob.expand('a/*.txt', home).map(baseName), [
+        'one.txt',
+        'two.txt',
+      ]);
       expect(Glob.expand('a/v[0-9]', home).map(baseName), ['v1', 'v2']);
       expect(Glob.expand('a/.h*', home).map(baseName), ['.hidden.txt']);
       expect(Glob.expand('missing/*', home), isEmpty);
@@ -92,7 +122,12 @@ void main() {
 
   group('treemap', () {
     test('fills the rectangle without overlap', () {
-      final rects = treemapLayout([50, 25, 15, 10], const TreeRect(0, 0, 200, 100));
+      final rects = treemapLayout([
+        50,
+        25,
+        15,
+        10,
+      ], const TreeRect(0, 0, 200, 100));
       final area = rects.fold<double>(0, (s, r) => s + r.w * r.h);
       expect(area, closeTo(20000, 0.01));
       expect(rects.first.w * rects.first.h, closeTo(10000, 0.01));
@@ -110,12 +145,28 @@ void main() {
 
   group('recipes on a fake home', () {
     test('unused Gradle versions are suggested, used ones are kept', () async {
-      put(home, '.gradle/wrapper/dists/gradle-8.4-bin/abc/gradle-8.4-bin.zip.ok');
-      put(home, '.gradle/wrapper/dists/gradle-8.4-bin/abc/lib.jar', bytes: 20000);
-      put(home, '.gradle/wrapper/dists/gradle-7.0-bin/def/gradle-7.0-bin.zip.ok');
-      put(home, '.gradle/wrapper/dists/gradle-7.0-bin/def/lib.jar', bytes: 20000);
+      put(
+        home,
+        '.gradle/wrapper/dists/gradle-8.4-bin/abc/gradle-8.4-bin.zip.ok',
+      );
+      put(
+        home,
+        '.gradle/wrapper/dists/gradle-8.4-bin/abc/lib.jar',
+        bytes: 20000,
+      );
+      put(
+        home,
+        '.gradle/wrapper/dists/gradle-7.0-bin/def/gradle-7.0-bin.zip.ok',
+      );
+      put(
+        home,
+        '.gradle/wrapper/dists/gradle-7.0-bin/def/lib.jar',
+        bytes: 20000,
+      );
       final usage = ProjectUsage()..gradleVersions.add('8.4');
-      final items = await const GradleDistributionsRecipe().scan(ScanContext(home: home, usage: usage, os: currentOs));
+      final items = await const GradleDistributionsRecipe().scan(
+        ScanContext(home: home, usage: usage, os: currentOs),
+      );
       final byTitle = {for (final i in items) i.title: i};
       expect(byTitle['Gradle 8.4']!.inUse, isTrue);
       expect(byTitle['Gradle 8.4']!.isCleanable, isFalse);
@@ -131,10 +182,13 @@ void main() {
     test('a progress callback holding unsendable objects does not break the isolates', () async {
       final port = ReceivePort(); // can't be sent to another isolate
       final phases = <String>[];
-      await ScanEngine.run(home: home, progress: (p) {
-        phases.add(p);
-        port.hashCode;
-      });
+      await ScanEngine.run(
+        home: home,
+        progress: (p) {
+          phases.add(p);
+          port.hashCode;
+        },
+      );
       put(home, 'Documents/a.bin', bytes: 2000);
       await SpaceMapper.map(home, progress: (n) => port.hashCode);
       port.close();
@@ -162,7 +216,11 @@ void main() {
       expect(lib.children.map((c) => c.name), contains('Caches'));
       expect(lib.size, lib.children.fold<int>(0, (s, c) => s + c.size));
       expect(root.size, root.children.fold<int>(0, (s, c) => s + c.size));
-      expect(lib.children.first.trail.map((n) => n.name).toList(), ['Home', 'Library', 'Caches']);
+      expect(lib.children.first.trail.map((n) => n.name).toList(), [
+        'Home',
+        'Library',
+        'Caches',
+      ]);
     });
   });
 
@@ -200,10 +258,21 @@ void main() {
     test('items in use are never cleaned', () async {
       put(home, 'keep/x');
       final item = CleanItem(
-        recipeId: 't', recipeTitle: 'T', group: RecipeGroup.system, key: 'k', title: 'K',
-        paths: [joinPath(home, 'keep')], sizeBytes: 1, safety: SafetyLevel.safe, explanation: '', whenCleaned: '', inUse: true,
+        recipeId: 't',
+        recipeTitle: 'T',
+        group: RecipeGroup.system,
+        key: 'k',
+        title: 'K',
+        paths: [joinPath(home, 'keep')],
+        sizeBytes: 1,
+        safety: SafetyLevel.safe,
+        explanation: '',
+        whenCleaned: '',
+        inUse: true,
       );
-      final result = await Cleaner.clean([item], (p) async => throw StateError('should not trash'));
+      final result = await Cleaner.clean([
+        item,
+      ], (p) async => throw StateError('should not trash'));
       expect(result.records, isEmpty);
       expect(FileInfo.exists(joinPath(home, 'keep/x')), isTrue);
     });
@@ -221,14 +290,19 @@ void main() {
       expect(sets, hasLength(1));
       expect(sets.first.files, hasLength(2));
       expect(sets.first.extraBytes, 70000);
-      expect(baseName(KeepStrategy.leastNested.keeper(sets.first).path), 'a.bin');
+      expect(
+        baseName(KeepStrategy.leastNested.keeper(sets.first).path),
+        'a.bin',
+      );
     });
   });
 
   group('stores', () {
     test('json round trip and keep rules', () {
       final store = JsonStore('test', directory: home);
-      store.save({'rules': [KeepRule('a:b', 'Thing').toJson()]});
+      store.save({
+        'rules': [KeepRule('a:b', 'Thing').toJson()],
+      });
       final back = (store.load() as Map)['rules'] as List;
       expect(KeepRule.fromJson((back.first as Map).cast()).itemId, 'a:b');
     });

@@ -17,14 +17,14 @@ class SpaceboardApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppScope(
-        state: state,
-        child: MaterialApp(
-          title: 'Spaceboard',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          darkTheme: buildTheme(),
-          themeMode: ThemeMode.dark,
-          home: const Scaffold(body: Shell()),
-        ),
-      );
+    state: state,
+    child: MaterialApp(
+      title: 'Spaceboard',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      darkTheme: buildTheme(),
+      themeMode: ThemeMode.dark,
+      home: const Scaffold(body: Shell()),
+    ),
+  );
 }

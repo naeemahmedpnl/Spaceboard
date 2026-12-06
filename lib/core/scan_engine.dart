@@ -55,14 +55,27 @@ class ScanEngine {
     chatMediaRecipe,
   ];
 
-  static List<Recipe> recipesFor(Os os) => allRecipes.where((r) => r.platforms.contains(os)).toList();
+  static List<Recipe> recipesFor(Os os) =>
+      allRecipes.where((r) => r.platforms.contains(os)).toList();
 
   /// Groups that can have items on this OS (the sidebar hides the rest).
-  static Set<RecipeGroup> groupsFor(Os os) => {for (final r in recipesFor(os)) r.group};
+  static Set<RecipeGroup> groupsFor(Os os) => {
+    for (final r in recipesFor(os)) r.group,
+  };
 
   /// Folders checked for projects: the home folder's own folders plus any the user added.
   static List<String> projectRoots(String home, List<String> extra) {
-    const skip = {'Library', 'Applications', 'Movies', 'Music', 'Pictures', 'Public', 'AppData', 'Videos', 'snap'};
+    const skip = {
+      'Library',
+      'Applications',
+      'Movies',
+      'Music',
+      'Pictures',
+      'Public',
+      'AppData',
+      'Videos',
+      'snap',
+    };
     final base = FileInfo.children(home).where((p) {
       final n = baseName(p);
       return !n.startsWith('.') && !skip.contains(n) && FileInfo.isDirectory(p);
@@ -105,12 +118,21 @@ class ScanEngine {
     await Future.wait([for (var w = 0; w < parallel; w++) worker()]);
     // Drop duplicate ids (two globs that met the same folder).
     final seen = <String>{};
-    final items = [for (final list in results) ...list].where((i) => seen.add(i.id)).toList();
-    return ScanResult(items, usage, DateTime.now().difference(start), DateTime.now());
+    final items = [for (final list in results) ...list]
+        .where((i) => seen.add(i.id))
+        .toList();
+    return ScanResult(
+      items,
+      usage,
+      DateTime.now().difference(start),
+      DateTime.now(),
+    );
   }
 }
 
 // Isolate entry points live in their own functions so the closures sent to the isolate capture
 // only their arguments, never a caller's callbacks (which may hold objects that can't be sent).
-Future<ProjectUsage> _usageInIsolate(List<String> roots, String home) => Isolate.run(() => UsageParsers.scan(roots, home));
-Future<List<CleanItem>> _recipeInIsolate(Recipe recipe, ScanContext ctx) => Isolate.run(() => recipe.scan(ctx));
+Future<ProjectUsage> _usageInIsolate(List<String> roots, String home) =>
+    Isolate.run(() => UsageParsers.scan(roots, home));
+Future<List<CleanItem>> _recipeInIsolate(Recipe recipe, ScanContext ctx) =>
+    Isolate.run(() => recipe.scan(ctx));

@@ -21,13 +21,17 @@ enum Screen { dashboard, group, spaceMap, duplicates, profiles, history }
 class AppState extends ChangeNotifier {
   AppState(this.native) {
     history = [
-      for (final j in (_historyStore.load() as List? ?? const []).whereType<Map>())
+      for (final j
+          in (_historyStore.load() as List? ?? const []).whereType<Map>())
         ?_tryRecord(j),
     ];
     keepRules = [
-      for (final j in (_keepStore.load() as List? ?? const []).whereType<Map>()) KeepRule.fromJson(j.cast()),
+      for (final j in (_keepStore.load() as List? ?? const []).whereType<Map>())
+        KeepRule.fromJson(j.cast()),
     ];
-    extraFolders = [...(_foldersStore.load() as List? ?? const []).whereType<String>()];
+    extraFolders = [
+      ...(_foldersStore.load() as List? ?? const []).whereType<String>(),
+    ];
     final s = _settingsStore.load() as Map? ?? const {};
     onboarded = s['onboarded'] as bool? ?? false;
     showMenuBar = s['showMenuBarExtra'] as bool? ?? true;
@@ -118,14 +122,20 @@ class AppState extends ChangeNotifier {
 
   Set<RecipeGroup> get visibleGroups => ScanEngine.groupsFor(currentOs);
 
-  List<CleanItem> itemsIn(RecipeGroup g) => items.where((i) => i.group == g).toList()..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
-  int total(RecipeGroup g) => items.where((i) => i.group == g).fold(0, (s, i) => s + i.sizeBytes);
-  List<CleanItem> get markedItems => items.where((i) => marked.contains(i.id)).toList();
+  List<CleanItem> itemsIn(RecipeGroup g) =>
+      items.where((i) => i.group == g).toList()
+        ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
+  int total(RecipeGroup g) =>
+      items.where((i) => i.group == g).fold(0, (s, i) => s + i.sizeBytes);
+  List<CleanItem> get markedItems =>
+      items.where((i) => marked.contains(i.id)).toList();
   int get markedTotal => markedItems.fold(0, (s, i) => s + i.sizeBytes);
 
   int totalOf(SafetyLevel level) => level == SafetyLevel.manual
       ? items.where((i) => i.safety == level).fold(0, (s, i) => s + i.sizeBytes)
-      : items.where((i) => i.safety == level && i.isCleanable && !isKept(i)).fold(0, (s, i) => s + i.sizeBytes);
+      : items
+            .where((i) => i.safety == level && i.isCleanable && !isKept(i))
+            .fold(0, (s, i) => s + i.sizeBytes);
 
   bool isKept(CleanItem item) => keepRules.any((r) => r.itemId == item.id);
   bool canMark(CleanItem item) => item.isCleanable && !isKept(item);
@@ -162,7 +172,12 @@ class AppState extends ChangeNotifier {
       lastDuration = result.duration;
       // Keep marks that still exist; only Safe items are marked at first.
       final ids = {for (final i in items) i.id};
-      marked = marked.isEmpty ? {for (final i in items) if (i.safety == SafetyLevel.safe && canMark(i)) i.id} : marked.intersection(ids);
+      marked = marked.isEmpty
+          ? {
+              for (final i in items)
+                if (i.safety == SafetyLevel.safe && canMark(i)) i.id,
+            }
+          : marked.intersection(ids);
     } catch (e) {
       scanError = e.toString();
     } finally {
@@ -189,15 +204,24 @@ class AppState extends ChangeNotifier {
   }
 
   void markSafe({required bool includeRedownload, RecipeGroup? inGroup}) {
-    final levels = includeRedownload ? {SafetyLevel.safe, SafetyLevel.redownload} : {SafetyLevel.safe};
+    final levels = includeRedownload
+        ? {SafetyLevel.safe, SafetyLevel.redownload}
+        : {SafetyLevel.safe};
     for (final i in items) {
-      if (levels.contains(i.safety) && canMark(i) && (inGroup == null || i.group == inGroup)) marked.add(i.id);
+      if (levels.contains(i.safety) &&
+          canMark(i) &&
+          (inGroup == null || i.group == inGroup)) {
+        marked.add(i.id);
+      }
     }
     notifyListeners();
   }
 
   void unmarkAll({RecipeGroup? inGroup}) {
-    marked.removeWhere((id) => inGroup == null || items.any((i) => i.id == id && i.group == inGroup));
+    marked.removeWhere(
+      (id) =>
+          inGroup == null || items.any((i) => i.id == id && i.group == inGroup),
+    );
     notifyListeners();
   }
 
@@ -257,7 +281,8 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void _saveHistory() => _historyStore.save([for (final r in history.take(500)) r.toJson()]);
+  void _saveHistory() =>
+      _historyStore.save([for (final r in history.take(500)) r.toJson()]);
 
   // MARK: Space map, duplicates, profiles
 
@@ -267,10 +292,13 @@ class AppState extends ChangeNotifier {
     mapPhase = 'Mapping your home folder';
     notifyListeners();
     try {
-      spaceMap = await SpaceMapper.map(home, progress: (n) {
-        mapPhase = 'Measuring folder $n';
-        notifyListeners();
-      });
+      spaceMap = await SpaceMapper.map(
+        home,
+        progress: (n) {
+          mapPhase = 'Measuring folder $n';
+          notifyListeners();
+        },
+      );
     } finally {
       mapping = false;
       notifyListeners();
@@ -292,20 +320,38 @@ class AppState extends ChangeNotifier {
   Future<CleanupResult?> cleanDuplicates(List<DuplicateFile> files) async {
     final sets = duplicates ?? const [];
     final toClean = [
-      for (final f in files) duplicateItem(f, keeperFor(sets.firstWhere((s) => s.files.contains(f), orElse: () => DuplicateSet('', 0, [f])))),
+      for (final f in files)
+        duplicateItem(
+          f,
+          keeperFor(
+            sets.firstWhere(
+              (s) => s.files.contains(f),
+              orElse: () => DuplicateSet('', 0, [f]),
+            ),
+          ),
+        ),
     ];
     final result = await clean(toClean);
     if (result == null) return null;
-    final gone = {for (final r in result.records) for (final e in r.entries) e.original};
+    final gone = {
+      for (final r in result.records)
+        for (final e in r.entries) e.original,
+    };
     duplicates = [
       for (final s in sets)
-        if (s.files.where((f) => !gone.contains(f.path)).length > 1) DuplicateSet(s.hash, s.size, s.files.where((f) => !gone.contains(f.path)).toList()),
+        if (s.files.where((f) => !gone.contains(f.path)).length > 1)
+          DuplicateSet(
+            s.hash,
+            s.size,
+            s.files.where((f) => !gone.contains(f.path)).toList(),
+          ),
     ];
     notifyListeners();
     return result;
   }
 
-  DuplicateFile? keeperFor(DuplicateSet set) => set.files.isEmpty ? null : keepStrategy.keeper(set);
+  DuplicateFile? keeperFor(DuplicateSet set) =>
+      set.files.isEmpty ? null : keepStrategy.keeper(set);
 
   void setKeepStrategy(KeepStrategy s) {
     keepStrategy = s;
@@ -327,7 +373,9 @@ class AppState extends ChangeNotifier {
   // MARK: Folders, access and settings
 
   Future<void> addFolders() async {
-    final picked = await native.pickFolders('Add folders outside your home folder, like an external drive with projects.');
+    final picked = await native.pickFolders(
+      'Add folders outside your home folder, like an external drive with projects.',
+    );
     for (final p in picked) {
       if (!extraFolders.contains(p)) extraFolders.add(p);
     }
@@ -359,10 +407,10 @@ class AppState extends ChangeNotifier {
   }
 
   void _saveSettings() => _settingsStore.save({
-        'onboarded': onboarded,
-        'showMenuBarExtra': showMenuBar,
-        'menuBarShowsFreeSpace': menuBarShowsFree,
-      });
+    'onboarded': onboarded,
+    'showMenuBarExtra': showMenuBar,
+    'menuBarShowsFreeSpace': menuBarShowsFree,
+  });
 
   String? _lastMenu;
   void _syncMenuBar() {
@@ -386,8 +434,11 @@ class AppState extends ChangeNotifier {
 
 /// Gives every widget below it the app state and rebuilds them when it changes.
 class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+  const AppScope({super.key, required AppState state, required super.child})
+    : super(notifier: state);
 
-  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
-  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static AppState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static AppState read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }

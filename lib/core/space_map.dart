@@ -9,8 +9,15 @@ import 'fs.dart';
 
 /// One tile on the Space Map.
 class SpaceNode {
-  SpaceNode(this.name, this.path, this.size, {this.isFolder = false, this.isPackage = false, List<SpaceNode>? children, this.smallItemsCount = 0})
-      : children = children ?? [] {
+  SpaceNode(
+    this.name,
+    this.path,
+    this.size, {
+    this.isFolder = false,
+    this.isPackage = false,
+    List<SpaceNode>? children,
+    this.smallItemsCount = 0,
+  }) : children = children ?? [] {
     for (final c in this.children) {
       c.parent = this;
     }
@@ -42,17 +49,32 @@ class SpaceNode {
 class SpaceMapper {
   static const keepDepth = 5;
   static const maxChildren = 60;
-  static const _packages = {'app', 'photoslibrary', 'bundle', 'framework', 'xcarchive', 'musiclibrary', 'tvlibrary', 'sparsebundle'};
+  static const _packages = {
+    'app',
+    'photoslibrary',
+    'bundle',
+    'framework',
+    'xcarchive',
+    'musiclibrary',
+    'tvlibrary',
+    'sparsebundle',
+  };
 
   /// Measures the home folder's folders one level down, several isolates at a time, so one big
   /// folder (like Library) is split across workers instead of holding up the whole map.
-  static Future<SpaceNode> map(String home, {void Function(String name)? progress}) async {
+  static Future<SpaceNode> map(
+    String home, {
+    void Function(String name)? progress,
+  }) async {
     final top = FileInfo.children(home);
     // Each task is one item two levels down (or a top-level file or package).
     final tasks = <(int, String, int)>[];
     final isDir = <bool>[];
     for (final (i, p) in top.indexed) {
-      final dir = FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.directory && !_packages.contains(extensionOf(p));
+      final dir =
+          FileSystemEntity.typeSync(p, followLinks: false) ==
+              FileSystemEntityType.directory &&
+          !_packages.contains(extensionOf(p));
       isDir.add(dir);
       if (dir) {
         for (final c in FileInfo.children(p)) {
@@ -82,37 +104,80 @@ class SpaceMapper {
     return _folder('Home', home, nodes);
   }
 
+  /// Folders with more entries than this are measured in one batch instead of opened one by one.
+  static const _batchAbove = 400;
+
   static SpaceNode? measure(String path, int depth) {
     final type = FileSystemEntity.typeSync(path, followLinks: false);
     final name = baseName(path);
     if (type == FileSystemEntityType.directory) {
-      if (_packages.contains(extensionOf(name)) || depth > keepDepth) {
-        return SpaceNode(name, path, Sizer.size(path), isFolder: !_packages.contains(extensionOf(name)), isPackage: _packages.contains(extensionOf(name)));
+      if (_packages.contains(extensionOf(name))) {
+        return SpaceNode(name, path, Sizer.size(path), isPackage: true);
       }
-      final kids = <SpaceNode>[];
-      for (final c in FileInfo.children(path)) {
-        final n = measure(c, depth + 1);
-        if (n != null) kids.add(n);
+      final kids = FileInfo.children(path);
+      if (depth < keepDepth && kids.length <= _batchAbove) {
+        return _folder(name, path, [
+          for (final c in kids) ?measure(c, depth + 1),
+        ]);
       }
-      return _folder(name, path, kids);
+      // Deep or crowded folders (caches with thousands of entries): one `du` for all the subfolders.
+      final dirs = <String>[], nodes = <SpaceNode>[];
+      for (final c in kids) {
+        final t = FileSystemEntity.typeSync(c, followLinks: false);
+        if (t == FileSystemEntityType.directory) {
+          dirs.add(c);
+        } else if (t == FileSystemEntityType.file) {
+          nodes.add(_file(c));
+        }
+      }
+      final sizes = Sizer.sizesOf(dirs);
+      for (final d in dirs) {
+        final pkg = _packages.contains(extensionOf(d));
+        nodes.add(
+          SpaceNode(
+            baseName(d),
+            d,
+            sizes[d] ?? 0,
+            isFolder: !pkg,
+            isPackage: pkg,
+          ),
+        );
+      }
+      return _folder(name, path, nodes);
     }
-    if (type == FileSystemEntityType.file) {
-      var size = Sizer.fileLength(path);
-      // Big files may be sparse (virtual disks): ask for the real allocation.
-      if (size > 1000000000 && currentOs != Os.windows) size = min(size, Sizer.size(path));
-      return SpaceNode(name, path, size);
-    }
+    if (type == FileSystemEntityType.file) return _file(path);
     return null;
+  }
+
+  static SpaceNode _file(String path) {
+    var size = Sizer.fileLength(path);
+    // Big files may be sparse (virtual disks): ask for the real allocation.
+    if (size > 1000000000 && currentOs != Os.windows) {
+      size = min(size, Sizer.size(path));
+    }
+    return SpaceNode(baseName(path), path, size);
   }
 
   static SpaceNode _folder(String name, String path, List<SpaceNode> children) {
     final total = children.fold<int>(0, (s, c) => s + c.size);
     children.sort((a, b) => b.size.compareTo(a.size));
     final minSize = max((total * 0.002).round(), 1);
-    final kept = children.take(maxChildren).where((c) => c.size >= minSize).toList();
+    final kept = children
+        .take(maxChildren)
+        .where((c) => c.size >= minSize)
+        .toList();
     final rest = children.skip(kept.length).toList();
     final restSize = rest.fold<int>(0, (s, c) => s + c.size);
-    if (restSize > 0) kept.add(SpaceNode('${rest.length} small items', null, restSize, smallItemsCount: rest.length));
+    if (restSize > 0) {
+      kept.add(
+        SpaceNode(
+          '${rest.length} small items',
+          null,
+          restSize,
+          smallItemsCount: rest.length,
+        ),
+      );
+    }
     return SpaceNode(name, path, total, isFolder: true, children: kept);
   }
 }
@@ -126,7 +191,10 @@ class TreeRect {
 
 /// Squarified treemap layout. [sizes] should be sorted largest first.
 List<TreeRect> treemapLayout(List<double> sizes, TreeRect rect) {
-  final result = List<TreeRect>.filled(sizes.length, const TreeRect(0, 0, 0, 0));
+  final result = List<TreeRect>.filled(
+    sizes.length,
+    const TreeRect(0, 0, 0, 0),
+  );
   final total = sizes.fold<double>(0, (a, b) => a + b);
   if (total <= 0 || rect.w <= 0 || rect.h <= 0) return result;
   final scale = rect.w * rect.h / total;
@@ -137,14 +205,19 @@ List<TreeRect> treemapLayout(List<double> sizes, TreeRect rect) {
   double worst(List<int> row, double side) {
     final s = row.fold<double>(0, (a, i) => a + areas[i]);
     if (s <= 0) return double.infinity;
-    final mx = row.map((i) => areas[i]).reduce(max), mn = row.map((i) => areas[i]).reduce(min);
-    return max(side * side * mx / (s * s), (s * s) / (side * side * max(mn, 0.0001)));
+    final mx = row.map((i) => areas[i]).reduce(max),
+        mn = row.map((i) => areas[i]).reduce(min);
+    return max(
+      side * side * mx / (s * s),
+      (s * s) / (side * side * max(mn, 0.0001)),
+    );
   }
 
   while (indices.isNotEmpty) {
     final side = min(r.w, r.h);
     final row = [indices.removeAt(0)];
-    while (indices.isNotEmpty && worst([...row, indices.first], side) <= worst(row, side)) {
+    while (indices.isNotEmpty &&
+        worst([...row, indices.first], side) <= worst(row, side)) {
       row.add(indices.removeAt(0));
     }
     final rowArea = row.fold<double>(0, (a, i) => a + areas[i]);
@@ -172,4 +245,5 @@ List<TreeRect> treemapLayout(List<double> sizes, TreeRect rect) {
 }
 
 /// Kept apart so the closure sent to the isolate captures only the path.
-Future<SpaceNode?> _measureInIsolate(String path, int depth) => Isolate.run(() => SpaceMapper.measure(path, depth));
+Future<SpaceNode?> _measureInIsolate(String path, int depth) =>
+    Isolate.run(() => SpaceMapper.measure(path, depth));

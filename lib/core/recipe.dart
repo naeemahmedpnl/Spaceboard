@@ -7,7 +7,12 @@ import 'usage.dart';
 
 /// Everything a recipe needs to decide what to suggest.
 class ScanContext {
-  ScanContext({required this.home, required this.usage, required this.os, DateTime? now}) : now = now ?? DateTime.now();
+  ScanContext({
+    required this.home,
+    required this.usage,
+    required this.os,
+    DateTime? now,
+  }) : now = now ?? DateTime.now();
 
   final String home;
   final ProjectUsage usage;
@@ -19,14 +24,16 @@ class ScanContext {
   bool exists(String rel) => FileInfo.exists(path(rel));
 
   /// "~/Library/Caches/pip" for display.
-  String tilde(String p) => p.startsWith(home) ? '~${p.substring(home.length).replaceAll(sep, '/')}' : p;
+  String tilde(String p) => p.startsWith(home)
+      ? '~${p.substring(home.length).replaceAll(sep, '/')}'
+      : p;
 
   /// The relative path for this OS (null: the thing doesn't exist on this OS).
   T? pick<T>({T? mac, T? windows, T? linux}) => switch (os) {
-        Os.macos => mac,
-        Os.windows => windows,
-        Os.linux => linux,
-      };
+    Os.macos => mac,
+    Os.windows => windows,
+    Os.linux => linux,
+  };
 }
 
 abstract class Recipe {
@@ -55,25 +62,24 @@ abstract class Recipe {
     DateTime? lastUsed,
     bool inUse = false,
     List<String> apps = const [],
-  }) =>
-      CleanItem(
-        recipeId: id,
-        recipeTitle: this.title,
-        group: group,
-        key: key,
-        title: title,
-        subtitle: subtitle,
-        paths: paths,
-        sizeBytes: size,
-        safety: safety,
-        explanation: explanation ?? summary,
-        whenCleaned: whenCleaned,
-        reason: reason,
-        method: method,
-        lastUsed: lastUsed,
-        inUse: inUse,
-        appIds: apps,
-      );
+  }) => CleanItem(
+    recipeId: id,
+    recipeTitle: this.title,
+    group: group,
+    key: key,
+    title: title,
+    subtitle: subtitle,
+    paths: paths,
+    sizeBytes: size,
+    safety: safety,
+    explanation: explanation ?? summary,
+    whenCleaned: whenCleaned,
+    reason: reason,
+    method: method,
+    lastUsed: lastUsed,
+    inUse: inUse,
+    appIds: apps,
+  );
 }
 
 DateTime? latest(Iterable<DateTime?> dates) {
@@ -86,13 +92,26 @@ DateTime? latest(Iterable<DateTime?> dates) {
 
 /// One folder (or glob) that becomes one item. Patterns are relative to the home folder, per OS.
 class PathSpec {
-  const PathSpec(this.title, {this.mac = const [], this.windows = const [], this.linux = const [], this.subtitle = '', this.apps = const [], this.exclude = const {}});
+  const PathSpec(
+    this.title, {
+    this.mac = const [],
+    this.windows = const [],
+    this.linux = const [],
+    this.subtitle = '',
+    this.apps = const [],
+    this.exclude = const {},
+  });
 
   /// Same relative paths on every OS (like `~/.gradle`).
-  const PathSpec.everywhere(this.title, List<String> patterns, {this.subtitle = '', this.apps = const [], this.exclude = const {}})
-      : mac = patterns,
-        windows = patterns,
-        linux = patterns;
+  const PathSpec.everywhere(
+    this.title,
+    List<String> patterns, {
+    this.subtitle = '',
+    this.apps = const [],
+    this.exclude = const {},
+  }) : mac = patterns,
+       windows = patterns,
+       linux = patterns;
 
   final String title;
   final List<String> mac, windows, linux;
@@ -102,7 +121,11 @@ class PathSpec {
   /// Names left out after expanding, e.g. folders another item already covers.
   final Set<String> exclude;
 
-  List<String> patternsFor(Os os) => switch (os) { Os.macos => mac, Os.windows => windows, Os.linux => linux };
+  List<String> patternsFor(Os os) => switch (os) {
+    Os.macos => mac,
+    Os.windows => windows,
+    Os.linux => linux,
+  };
 }
 
 /// A recipe made of fixed locations with the same label.
@@ -138,22 +161,30 @@ class PathRecipe extends Recipe {
   Future<List<CleanItem>> scan(ScanContext ctx) async {
     final out = <CleanItem>[];
     for (final spec in specs) {
-      final paths = [for (final p in spec.patternsFor(ctx.os)) ...ctx.glob(p)].where((p) => !spec.exclude.contains(baseName(p))).toList();
+      final paths = [for (final p in spec.patternsFor(ctx.os)) ...ctx.glob(p)]
+          .where((p) => !spec.exclude.contains(baseName(p)))
+          .toList();
       if (paths.isEmpty) continue;
       final size = Sizer.sizeOfAll(paths);
       if (size < minimumBytes) continue;
-      out.add(item(
-        spec.title,
-        title: spec.title,
-        subtitle: spec.subtitle.isNotEmpty ? spec.subtitle : (paths.length == 1 ? ctx.tilde(paths.first) : '${paths.length} folders'),
-        paths: paths,
-        size: size,
-        safety: safety,
-        whenCleaned: whenCleaned,
-        method: method,
-        lastUsed: latest(paths.map(FileInfo.modified)),
-        apps: spec.apps,
-      ));
+      out.add(
+        item(
+          spec.title,
+          title: spec.title,
+          subtitle: spec.subtitle.isNotEmpty
+              ? spec.subtitle
+              : (paths.length == 1
+                    ? ctx.tilde(paths.first)
+                    : '${paths.length} folders'),
+          paths: paths,
+          size: size,
+          safety: safety,
+          whenCleaned: whenCleaned,
+          method: method,
+          lastUsed: latest(paths.map(FileInfo.modified)),
+          apps: spec.apps,
+        ),
+      );
     }
     return out;
   }

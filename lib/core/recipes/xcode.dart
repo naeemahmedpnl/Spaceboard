@@ -31,13 +31,17 @@ class DerivedDataRecipe extends _MacRecipe {
     final out = <CleanItem>[];
     for (final dir in ctx.glob('Library/Developer/Xcode/DerivedData/*')) {
       if (!FileInfo.isDirectory(dir)) continue;
-      final parts = FileInfo.children(dir).where((p) => baseName(p) != 'SourcePackages').toList();
+      final parts = FileInfo.children(dir)
+          .where((p) => baseName(p) != 'SourcePackages')
+          .toList();
       final size = Sizer.sizeOfAll(parts);
       if (size < 1000000) continue;
       var name = baseName(dir);
       final dash = name.lastIndexOf('-');
       if (dash > 0) name = name.substring(0, dash);
-      out.add(item(baseName(dir),
+      out.add(
+        item(
+          baseName(dir),
           title: name,
           subtitle: 'Build products and index',
           paths: parts,
@@ -45,7 +49,9 @@ class DerivedDataRecipe extends _MacRecipe {
           safety: SafetyLevel.safe,
           whenCleaned: 'Xcode rebuilds this locally on the next build. No internet needed.',
           lastUsed: FileInfo.modified(dir),
-          apps: _xcode));
+          apps: _xcode,
+        ),
+      );
     }
     return out;
   }
@@ -65,26 +71,40 @@ class ArchivesRecipe extends _MacRecipe {
   Future<List<CleanItem>> scan(ScanContext ctx) async {
     final sixMonths = ctx.now.subtract(const Duration(days: 182));
     final out = <CleanItem>[];
-    for (final a in ctx.glob('Library/Developer/Xcode/Archives/*/*.xcarchive')) {
+    for (final a in ctx.glob(
+      'Library/Developer/Xcode/Archives/*/*.xcarchive',
+    )) {
       final size = Sizer.size(a);
       if (size <= 0) continue;
       final info = joinPath(a, 'Info.plist');
-      final name = await Shell.plistValue(info, 'Name') ?? baseName(a).replaceAll('.xcarchive', '');
+      final name =
+          await Shell.plistValue(info, 'Name') ??
+          baseName(a).replaceAll('.xcarchive', '');
       final dateText = await Shell.plistValue(info, 'CreationDate');
-      final date = (dateText != null ? DateTime.tryParse(dateText) : null) ?? FileInfo.modified(a);
-      final version = await Shell.plistValue(info, 'ApplicationProperties.CFBundleShortVersionString');
+      final date =
+          (dateText != null ? DateTime.tryParse(dateText) : null) ??
+          FileInfo.modified(a);
+      final version = await Shell.plistValue(
+        info,
+        'ApplicationProperties.CFBundleShortVersionString',
+      );
       final recent = date != null && date.isAfter(sixMonths);
-      out.add(item(a,
+      out.add(
+        item(
+          a,
           title: version == null ? name : '$name $version',
           subtitle: date == null ? '' : shortDate(date),
           paths: [a],
           size: size,
           safety: SafetyLevel.review,
-          whenCleaned: 'Crash reports for this build can no longer be symbolicated.',
+          whenCleaned:
+              'Crash reports for this build can no longer be symbolicated.',
           reason: recent
               ? 'Made in the last 6 months. Keep it to read crash reports for this release.'
               : 'Older than 6 months. Keep it only if this version is still live and you read its crash reports.',
-          lastUsed: date));
+          lastUsed: date,
+        ),
+      );
     }
     return out;
   }
@@ -107,14 +127,18 @@ class DeviceSupportRecipe extends _MacRecipe {
       for (final d in ctx.glob('Library/Developer/Xcode/$os DeviceSupport/*')) {
         final size = Sizer.size(d);
         if (size < 1000000) continue;
-        out.add(item(d,
+        out.add(
+          item(
+            d,
             title: '$os ${baseName(d)}',
             subtitle: '$os DeviceSupport',
             paths: [d],
             size: size,
             safety: SafetyLevel.redownload,
             whenCleaned: 'If a device on this version is plugged in again, Xcode copies these back from it (no internet, a few minutes).',
-            lastUsed: FileInfo.modified(d)));
+            lastUsed: FileInfo.modified(d),
+          ),
+        );
       }
     }
     return out;
@@ -141,7 +165,12 @@ class SimulatorDevicesRecipe extends _MacRecipe {
   @override
   Future<List<CleanItem>> scan(ScanContext ctx) async {
     if (!ctx.exists('Library/Developer/CoreSimulator/Devices')) return const [];
-    final r = await Shell.run('/usr/bin/xcrun', ['simctl', 'list', 'devices', '-j'], timeout: const Duration(seconds: 30));
+    final r = await Shell.run('/usr/bin/xcrun', [
+      'simctl',
+      'list',
+      'devices',
+      '-j',
+    ], timeout: const Duration(seconds: 30));
     if (r.status != 0) return const [];
     Map byRuntime;
     try {
@@ -155,21 +184,36 @@ class SimulatorDevicesRecipe extends _MacRecipe {
       for (final d in (devices as List).cast<Map>()) {
         final udid = d['udid'] as String?, name = d['name'] as String?;
         if (udid == null || name == null) continue;
-        final dataPath = d['dataPath'] is String ? dirName(d['dataPath'] as String) : ctx.path('Library/Developer/CoreSimulator/Devices/$udid');
-        final size = (d['dataPathSize'] as num?)?.toInt() ?? Sizer.size(dataPath);
+        final dataPath = d['dataPath'] is String
+            ? dirName(d['dataPath'] as String)
+            : ctx.path('Library/Developer/CoreSimulator/Devices/$udid');
+        final size =
+            (d['dataPathSize'] as num?)?.toInt() ?? Sizer.size(dataPath);
         if (size < 1000000) continue;
         final available = d['isAvailable'] as bool? ?? true;
         final booted = d['state'] == 'Booted';
-        final lastBooted = (d['lastBootedAt'] is String ? DateTime.tryParse(d['lastBootedAt'] as String) : null) ?? FileInfo.modified(dataPath);
+        final lastBooted =
+            (d['lastBootedAt'] is String
+                ? DateTime.tryParse(d['lastBootedAt'] as String)
+                : null) ??
+            FileInfo.modified(dataPath);
         final recent = lastBooted != null && lastBooted.isAfter(twoWeeks);
         final (safety, reason) = !available
-            ? (SafetyLevel.safe, "Its iOS runtime is gone, so it can't start anymore.")
+            ? (
+                SafetyLevel.safe,
+                "Its iOS runtime is gone, so it can't start anymore.",
+              )
             : booted
-                ? (SafetyLevel.review, 'Running right now.')
-                : recent
-                    ? (SafetyLevel.review, 'Used in the last two weeks.')
-                    : (SafetyLevel.review, "Holds the test apps you installed and their data. Deleting removes it from Xcode's device list.");
-        out.add(item(udid,
+            ? (SafetyLevel.review, 'Running right now.')
+            : recent
+            ? (SafetyLevel.review, 'Used in the last two weeks.')
+            : (
+                SafetyLevel.review,
+                "Holds the test apps you installed and their data. Deleting removes it from Xcode's device list.",
+              );
+        out.add(
+          item(
+            udid,
             title: name,
             subtitle: runtimeName(runtime as String),
             paths: [dataPath],
@@ -180,7 +224,9 @@ class SimulatorDevicesRecipe extends _MacRecipe {
             method: SimctlDeleteDevice(udid),
             lastUsed: lastBooted,
             inUse: booted,
-            apps: const ['com.apple.iphonesimulator']));
+            apps: const ['com.apple.iphonesimulator'],
+          ),
+        );
       }
     }
     return out;
@@ -199,7 +245,12 @@ class SimulatorRuntimesRecipe extends _MacRecipe {
 
   @override
   Future<List<CleanItem>> scan(ScanContext ctx) async {
-    final r = await Shell.run('/usr/bin/xcrun', ['simctl', 'runtime', 'list', '-j'], timeout: const Duration(seconds: 30));
+    final r = await Shell.run('/usr/bin/xcrun', [
+      'simctl',
+      'runtime',
+      'list',
+      '-j',
+    ], timeout: const Duration(seconds: 30));
     if (r.status != 0) return const [];
     Map json;
     try {
@@ -207,16 +258,29 @@ class SimulatorRuntimesRecipe extends _MacRecipe {
     } catch (_) {
       return const [];
     }
-    final runtimes = <({String id, String platform, String version, int size, DateTime? lastUsed, bool deletable})>[];
+    final runtimes =
+        <
+          ({
+            String id,
+            String platform,
+            String version,
+            int size,
+            DateTime? lastUsed,
+            bool deletable,
+          })
+        >[];
     for (final v in json.values) {
       if (v is! Map || v['identifier'] is! String) continue;
-      final rid = (v['runtimeIdentifier'] as String?) ?? v['identifier'] as String;
+      final rid =
+          (v['runtimeIdentifier'] as String?) ?? v['identifier'] as String;
       runtimes.add((
         id: v['identifier'] as String,
         platform: rid.split('.').last.split('-').first,
         version: (v['version'] as String?) ?? '',
         size: (v['sizeBytes'] as num?)?.toInt() ?? 0,
-        lastUsed: v['lastUsedAt'] is String ? DateTime.tryParse(v['lastUsedAt'] as String) : null,
+        lastUsed: v['lastUsedAt'] is String
+            ? DateTime.tryParse(v['lastUsedAt'] as String)
+            : null,
         deletable: (v['deletable'] as bool?) ?? true,
       ));
     }
@@ -231,19 +295,23 @@ class SimulatorRuntimesRecipe extends _MacRecipe {
     }
     return [
       for (final rt in runtimes.where((r) => r.size > 0 && r.deletable))
-        item(rt.id,
-            title: '${rt.platform} ${rt.version}',
-            subtitle: 'Simulator runtime',
-            paths: const [],
-            size: rt.size,
-            safety: newest[rt.platform] == rt.id ? SafetyLevel.review : SafetyLevel.redownload,
-            whenCleaned: "Removed with Xcode's own tool. Xcode can download it again from Settings › Components.",
-            reason: newest[rt.platform] == rt.id
-                ? 'The newest runtime for this platform. Xcode uses it by default.'
-                : 'A newer runtime is installed. Xcode can download this one again if you need to test on it.',
-            method: SimctlDeleteRuntime(rt.id),
-            lastUsed: rt.lastUsed,
-            inUse: newest[rt.platform] == rt.id),
+        item(
+          rt.id,
+          title: '${rt.platform} ${rt.version}',
+          subtitle: 'Simulator runtime',
+          paths: const [],
+          size: rt.size,
+          safety: newest[rt.platform] == rt.id
+              ? SafetyLevel.review
+              : SafetyLevel.redownload,
+          whenCleaned: "Removed with Xcode's own tool. Xcode can download it again from Settings › Components.",
+          reason: newest[rt.platform] == rt.id
+              ? 'The newest runtime for this platform. Xcode uses it by default.'
+              : 'A newer runtime is installed. Xcode can download this one again if you need to test on it.',
+          method: SimctlDeleteRuntime(rt.id),
+          lastUsed: rt.lastUsed,
+          inUse: newest[rt.platform] == rt.id,
+        ),
     ];
   }
 }

@@ -7,7 +7,10 @@ import 'package:spaceboard/core/models.dart';
 import 'package:spaceboard/core/scan_engine.dart';
 
 Future<void> main() async {
-  final r = await ScanEngine.run(home: homeDirectory(), progress: (p) => print('… $p'));
+  final r = await ScanEngine.run(
+    home: homeDirectory(),
+    progress: (p) => print('… $p'),
+  );
   final byGroup = <RecipeGroup, List<CleanItem>>{};
   for (final i in r.items) {
     byGroup.putIfAbsent(i.group, () => []).add(i);
@@ -18,8 +21,12 @@ Future<void> main() async {
     final total = items.fold<int>(0, (s, i) => s + i.sizeBytes);
     print('\n${g.title}: ${formatBytes(total)} in ${items.length} items');
     for (final i in items..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes))) {
-      print('  ${formatBytes(i.sizeBytes).padLeft(9)}  ${i.safety.title.padRight(11)} ${i.inUse ? '[in use] ' : ''}${i.title}');
+      print(
+        '  ${formatBytes(i.sizeBytes).padLeft(9)}  ${i.safety.title.padRight(11)} ${i.inUse ? '[in use] ' : ''}${i.title}',
+      );
     }
   }
-  print('\n${r.items.length} items, ${r.usage.projectCount} projects, ${r.duration.inMilliseconds} ms');
+  print(
+    '\n${r.items.length} items, ${r.usage.projectCount} projects, ${r.duration.inMilliseconds} ms',
+  );
 }

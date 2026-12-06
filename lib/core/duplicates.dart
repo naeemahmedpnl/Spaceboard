@@ -42,11 +42,22 @@ enum KeepStrategy {
     final files = [...set.files];
     switch (this) {
       case KeepStrategy.leastNested:
-        files.sort((a, b) => a.depth != b.depth ? a.depth.compareTo(b.depth) : a.path.compareTo(b.path));
+        files.sort(
+          (a, b) => a.depth != b.depth
+              ? a.depth.compareTo(b.depth)
+              : a.path.compareTo(b.path),
+        );
       case KeepStrategy.oldest:
-        files.sort((a, b) => (a.modified ?? DateTime(9999)).compareTo(b.modified ?? DateTime(9999)));
+        files.sort(
+          (a, b) => (a.modified ?? DateTime(9999)).compareTo(
+            b.modified ?? DateTime(9999),
+          ),
+        );
       case KeepStrategy.newest:
-        files.sort((a, b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)));
+        files.sort(
+          (a, b) =>
+              (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)),
+        );
     }
     return files.first;
   }
@@ -54,26 +65,43 @@ enum KeepStrategy {
 
 /// A cleanable item for one duplicate copy, so it goes through Review and History like everything else.
 CleanItem duplicateItem(DuplicateFile file, DuplicateFile? keeper) => CleanItem(
-      recipeId: 'duplicates',
-      recipeTitle: 'Exact Duplicates',
-      group: RecipeGroup.large,
-      key: file.path,
-      title: baseName(file.path),
-      subtitle: dirName(file.path),
-      paths: [file.path],
-      sizeBytes: file.size,
-      safety: SafetyLevel.review,
-      explanation:
-          'Files that are byte-for-byte identical to another file in your personal folders. Spaceboard always keeps at least one copy of each.',
-      whenCleaned: 'Moved to the Trash. You can undo this from History.',
-      reason: keeper == null ? null : 'An identical copy stays at ${keeper.path}, which is kept.',
-    );
+  recipeId: 'duplicates',
+  recipeTitle: 'Exact Duplicates',
+  group: RecipeGroup.large,
+  key: file.path,
+  title: baseName(file.path),
+  subtitle: dirName(file.path),
+  paths: [file.path],
+  sizeBytes: file.size,
+  safety: SafetyLevel.review,
+  explanation: 'Files that are byte-for-byte identical to another file in your personal folders. Spaceboard always keeps at least one copy of each.',
+  whenCleaned: 'Moved to the Trash. You can undo this from History.',
+  reason: keeper == null
+      ? null
+      : 'An identical copy stays at ${keeper.path}, which is kept.',
+);
 
 class DuplicateFinder {
-  static List<String> folders(Os os) =>
-      ['Downloads', 'Desktop', 'Documents', 'Pictures', os == Os.macos ? 'Movies' : 'Videos', 'Music'];
+  static List<String> folders(Os os) => [
+    'Downloads',
+    'Desktop',
+    'Documents',
+    'Pictures',
+    os == Os.macos ? 'Movies' : 'Videos',
+    'Music',
+  ];
   static const projectMarkers = {
-    '.git', 'package.json', 'Podfile', 'pubspec.yaml', 'build.gradle', 'Package.swift', 'Cargo.toml', 'go.mod', 'index.html', 'Gemfile', 'Makefile',
+    '.git',
+    'package.json',
+    'Podfile',
+    'pubspec.yaml',
+    'build.gradle',
+    'Package.swift',
+    'Cargo.toml',
+    'go.mod',
+    'index.html',
+    'Gemfile',
+    'Makefile',
   };
 
   static Future<List<DuplicateSet>> find(String home, {int minSize = 1000000}) {
@@ -84,10 +112,18 @@ class DuplicateFinder {
   static List<DuplicateSet> _find(String home, Os os, int minSize) {
     final bySize = <int, List<DuplicateFile>>{};
     for (final f in folders(os)) {
-      walkFiles(joinPath(home, f), 40, (file, stat) {
-        if (stat.size < minSize) return;
-        bySize.putIfAbsent(stat.size, () => []).add(DuplicateFile(file.path, stat.size, stat.modified));
-      }, skip: UsageParsers.skipDirs, prune: isProject);
+      walkFiles(
+        joinPath(home, f),
+        40,
+        (file, stat) {
+          if (stat.size < minSize) return;
+          bySize
+              .putIfAbsent(stat.size, () => [])
+              .add(DuplicateFile(file.path, stat.size, stat.modified));
+        },
+        skip: UsageParsers.skipDirs,
+        prune: isProject,
+      );
     }
     final sets = <DuplicateSet>[];
     for (final MapEntry(key: size, value: files) in bySize.entries) {
@@ -101,11 +137,21 @@ class DuplicateFinder {
       for (final group in byHead.values.where((g) => g.length > 1)) {
         final byFull = <String, List<DuplicateFile>>{};
         for (final f in group) {
-          final h = size <= 65536 ? hashFile(f.path, limit: 65536) : hashFile(f.path);
+          final h = size <= 65536
+              ? hashFile(f.path, limit: 65536)
+              : hashFile(f.path);
           if (h != null) byFull.putIfAbsent(h, () => []).add(f);
         }
         byFull.forEach((h, same) {
-          if (same.length > 1) sets.add(DuplicateSet(h, size, same..sort((a, b) => a.path.compareTo(b.path))));
+          if (same.length > 1) {
+            sets.add(
+              DuplicateSet(
+                h,
+                size,
+                same..sort((a, b) => a.path.compareTo(b.path)),
+              ),
+            );
+          }
         });
       }
     }
@@ -114,7 +160,9 @@ class DuplicateFinder {
 
   static bool isProject(String dir) {
     final names = FileInfo.children(dir).map(baseName);
-    return names.any((n) => projectMarkers.contains(n) || n.endsWith('.xcodeproj'));
+    return names.any(
+      (n) => projectMarkers.contains(n) || n.endsWith('.xcodeproj'),
+    );
   }
 
   static String? hashFile(String path, {int? limit}) {

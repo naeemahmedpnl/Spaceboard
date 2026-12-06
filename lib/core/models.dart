@@ -4,9 +4,15 @@ library;
 /// What happens if an item is cleaned. Every item gets one label.
 enum SafetyLevel {
   safe('Safe', 'Rebuilt locally when needed. No internet required.'),
-  redownload('Re-download', 'Nothing breaks, but it will be downloaded again if a project needs it.'),
+  redownload(
+    'Re-download',
+    'Nothing breaks, but it will be downloaded again if a project needs it.',
+  ),
   review('Review', 'Your own builds or data. Check before cleaning.'),
-  manual('Manual', "Spaceboard can't clean this. Follow the steps shown in its details.");
+  manual(
+    'Manual',
+    "Spaceboard can't clean this. Follow the steps shown in its details.",
+  );
 
   const SafetyLevel(this.title, this.meaning);
   final String title;
@@ -17,7 +23,8 @@ enum SafetyLevel {
 sealed class CleanupMethod {
   const CleanupMethod();
   bool get isManual => this is ManualCleanup;
-  bool get isPermanent => this is SimctlDeleteDevice || this is SimctlDeleteRuntime;
+  bool get isPermanent =>
+      this is SimctlDeleteDevice || this is SimctlDeleteRuntime;
 }
 
 /// Moved to the Trash (Recycle Bin on Windows). History can put it back.
@@ -53,15 +60,51 @@ enum GroupSection {
 
 /// The sidebar groups.
 enum RecipeGroup {
-  xcode('Xcode', 'Build data, archives, simulators and device support files.', GroupSection.developer),
-  android('Android', 'NDK versions, emulators, system images and build tools.', GroupSection.developer),
-  gradle('Gradle', 'Gradle distributions and the caches built from them.', GroupSection.developer),
-  flutter('Flutter & Dart', 'Flutter SDK versions, Dart analyzer data and packages.', GroupSection.developer),
-  node('Node.js', 'npm, Yarn, pnpm and Bun keep a copy of every package they ever downloaded.', GroupSection.developer),
-  packages('Package Managers', 'CocoaPods, Homebrew, SwiftPM, pip, Cargo, Go, Maven, Playwright and Docker.', GroupSection.developer),
-  apps('Apps & Browsers', 'Browser caches, editor caches, old app updates and chat media.', GroupSection.computer),
-  large('Large Files & Installers', "Installers, large files you haven't opened in months, and exact duplicates.", GroupSection.computer),
-  system('System', 'Device backups, update files, logs and the Trash.', GroupSection.computer);
+  xcode(
+    'Xcode',
+    'Build data, archives, simulators and device support files.',
+    GroupSection.developer,
+  ),
+  android(
+    'Android',
+    'NDK versions, emulators, system images and build tools.',
+    GroupSection.developer,
+  ),
+  gradle(
+    'Gradle',
+    'Gradle distributions and the caches built from them.',
+    GroupSection.developer,
+  ),
+  flutter(
+    'Flutter & Dart',
+    'Flutter SDK versions, Dart analyzer data and packages.',
+    GroupSection.developer,
+  ),
+  node(
+    'Node.js',
+    'npm, Yarn, pnpm and Bun keep a copy of every package they ever downloaded.',
+    GroupSection.developer,
+  ),
+  packages(
+    'Package Managers',
+    'CocoaPods, Homebrew, SwiftPM, pip, Cargo, Go, Maven, Playwright and Docker.',
+    GroupSection.developer,
+  ),
+  apps(
+    'Apps & Browsers',
+    'Browser caches, editor caches, old app updates and chat media.',
+    GroupSection.computer,
+  ),
+  large(
+    'Large Files & Installers',
+    "Installers, large files you haven't opened in months, and exact duplicates.",
+    GroupSection.computer,
+  ),
+  system(
+    'System',
+    'Device backups, update files, logs and the Trash.',
+    GroupSection.computer,
+  );
 
   const RecipeGroup(this.title, this.subtitle, this.section);
   final String title;
