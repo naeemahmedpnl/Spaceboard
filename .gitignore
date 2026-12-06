@@ -11,3 +11,14 @@ promo/fonts/*.ttf
 promo/audio/*.wav
 promo/runtime/hero3d/
 promo/runtime/native-ui/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.iml
+.idea/
+.vscode/
+coverage/
